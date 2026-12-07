@@ -16,7 +16,7 @@ def num_tree_squares(tree_map: tuple[str]) -> int:
             offset = 1
             while ((y + offset) < num_rows) and ((x + offset) < num_cols):
                 if (
-                    tree_map[y][x + offset] == "#"
+                    tree_map[y][x + offset] == "#"  # noqa
                     and tree_map[y + offset][x] == "#"
                     and tree_map[y + offset][x + offset] == "#"
                 ):
@@ -85,11 +85,11 @@ def num_rotated_tree_squares(tree_map):
                         temp_x += rot_x[0] * offset_x + rot_x[1] * offset_y
                         temp_y += rot_y[0] * offset_x + rot_y[1] * offset_y
                         if (
-                            temp_x >= 0
-                            and temp_x < num_rows
-                            and temp_y >= 0
-                            and temp_y < num_cols
-                            and tree_map[temp_y][temp_x] != "#"
+                            temp_x < 0
+                            or temp_x >= num_rows
+                            or temp_y < 0
+                            or temp_y >= num_cols
+                            or tree_map[temp_y][temp_x] != "#"
                         ):
                             break
                     else:
@@ -138,6 +138,7 @@ def num_rotated_tree_squares(tree_map):
 @pytest.mark.parametrize(
     "tree_map,expected",
     [
+        (["#...#", ".....", ".....", ".....", "#...#"], 1),
         ([".#...", "....#", ".....", "#....", "...#."], 1),
         (["..#..", ".....", "#...#", ".....", "..#.."], 1),
         (
@@ -197,7 +198,6 @@ def test_num_rotated_tree_squares(tree_map, expected):
 
 if __name__ == "__main__":
     with open(get_input_file(__file__)) as f:
-        tree_map = f.readlines()
-        # print(f"Part 1: {num_tree_squares(tree_map)}")
-        tree_map = ["..#..", ".....", "#...#", ".....", "..#.."]
+        tree_map = f.read().splitlines()
+        print(f"Part 1: {num_tree_squares(tree_map)}")
         print(f"Part 2: {num_rotated_tree_squares(tree_map)}")
