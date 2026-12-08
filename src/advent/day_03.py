@@ -56,7 +56,7 @@ def test_num_tree_squares(tree_map, expected):
     assert num_tree_squares(tree_map) == expected
 
 
-def num_rotated_tree_squares(tree_map):
+def num_rotated_tree_squares(tree_map: tuple[str]) -> int:
     """Count the number of tree squares, including rotated squares, in the provided map."""
 
     rotations = (

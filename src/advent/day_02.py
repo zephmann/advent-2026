@@ -3,7 +3,7 @@ import pytest
 from advent import get_input_file
 
 
-def calculate_distance(instructions: str, max_distance: bool):
+def calculate_distance(instructions: str, max_distance: bool) -> int:
     pattern = "roygbv"
     len_pattern = len(pattern)
 
