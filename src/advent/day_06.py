@@ -164,12 +164,6 @@ def find_light_coords(instructions, light_id):
 
     coords = coords_1 & coords_2 & coords_3
 
-    for coord in coords:
-        print(abs(coord[0] - x1) + abs(coord[1] - y1))
-        print(abs(coord[0] - x2) + abs(coord[1] - y2))
-        print(abs(coord[0] - x3) + abs(coord[1] - y3))
-        print("")
-
     if len(coords) > 1:
         raise RuntimeError("Failed to find coordinates")
 
@@ -180,7 +174,5 @@ def find_light_coords(instructions, light_id):
 if __name__ == "__main__":
     with open(get_input_file(__file__)) as f:
         instructions = f.read().splitlines()
-        # print(f"Part 1: {find_lighting_center(instructions)}")
-        # instructions = ["7-8", "6-9,8", "1-4,6", "5-7,6,2", "9-2,4", "3-1", "8-3"]
+        print(f"Part 1: {find_lighting_center(instructions)}")
         # print(f"Part 2: {find_light_coords(instructions)}")
-        print(f"Part 2: {find_light_coords(instructions, '2026')}")
