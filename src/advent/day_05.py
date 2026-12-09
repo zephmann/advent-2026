@@ -1,7 +1,5 @@
 from itertools import product
 
-import pytest
-
 from advent import get_input_file
 
 
