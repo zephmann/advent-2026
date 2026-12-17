@@ -178,9 +178,6 @@ def solve_board_1(board):
 
 
 def solve_board_2(board):
-    global DEBUG
-    DEBUG = True
-
     board = [[SYMBOLS[x] for x in row] for row in board]
 
     max_row = len(board) - 1
@@ -198,19 +195,16 @@ def solve_board_2(board):
         def __repr__(self):
             return f"{self.symbol} {self.y} {self.x} {self.symbol_index} {self.is_in_board} {self.direction}"
 
-    def _is_valid_connector(_ny, _nx, _direction):
+    def _is_valid_connector(_y, _x, _direction):
         if _direction == MOVING_UP:
-            return _ny > 0 and board[_ny - 1][_nx] not in TOP_BLOCKERS
+            return _y > 0 and board[_y - 1][_x] not in TOP_BLOCKERS
         if _direction == MOVING_LEFT:
-            return _nx > 0 and board[_ny][_nx - 1] not in LEFT_BLOCKERS
+            return _x > 0 and board[_y][_x - 1] not in LEFT_BLOCKERS
         if _direction == MOVING_DOWN:
-            return _ny < max_col and board[_ny + 1][_nx] not in BOTTOM_BLOCKERS
-        return _nx < max_row and board[_ny][_nx + 1] not in RIGHT_BLOCKERS
+            return _y < max_col and board[_y + 1][_x] not in BOTTOM_BLOCKERS
+        return _x < max_row and board[_y][_x + 1] not in RIGHT_BLOCKERS
     
     num_non_walls = sum(cell != WALL_SYMBOL for row in board for cell in row)
-    print(num_non_walls)
-
-    symbols = list(REV_SYMBOLS)
 
     # 0 moving up, 1 moving left, 2 moving down, 3 moving right
     # TOP_CONNECTORS = ("│", "┌", "┐")
@@ -234,17 +228,18 @@ def solve_board_2(board):
     cells = [Cell(symbol, x, y, symbol_index, is_in_board, direction)]
 
     prev_symbol_index = -1
-
-    print()
     
     while True:
-        for cell in cells:
-            print(cell)
-        print()
         _print_board(board)
-        time.sleep(0.25)
 
         cell = cells[-1]
+
+        if not _is_valid_connector(cell.y, cell.x, cell.direction):
+            cell = cells.pop()
+            if not cell.is_in_board:
+                board[cell.y][cell.x] = EMPTY_SYMBOL
+            prev_symbol_index = cell.symbol_index
+            continue
 
         # get next symbol from x, y, direction
         # moving up 
@@ -266,14 +261,9 @@ def solve_board_2(board):
             if len(cells) == num_non_walls:
                 break
 
-            # pop until we hit the previous space that was empty
-            cell = cells.pop()  # current cell is invalid
+            cell = cells.pop()
             if not cell.is_in_board:
                 board[cell.y][cell.x] = EMPTY_SYMBOL
-            while cells[-1].is_in_board:
-                cell = cells.pop()  # cell is in the board
-            cell = cells.pop()
-            board[cell.y][cell.x] = EMPTY_SYMBOL
             prev_symbol_index = cell.symbol_index
 
             continue
@@ -282,54 +272,24 @@ def solve_board_2(board):
 
         # if next_symbol
         if next_symbol != EMPTY_SYMBOL:
-            # assume next direction will be a valid location
-            next_direction = NEXT_DIRECTION[next_symbol][cell.direction]
-            if not _is_valid_connector(ny, nx, next_direction):
-                # pop until we hit the previous space that was empty
-                cell = cells.pop()  # current cell is invalid
-                if not cell.is_in_board:
-                    board[cell.y][cell.x] = EMPTY_SYMBOL
-                while cells[-1].is_in_board:
-                    cell = cells.pop()  # cell is in the board
-                cell = cells.pop()
-                board[cell.y][cell.x] = EMPTY_SYMBOL
-                prev_symbol_index = cell.symbol_index
-            
-            else:
-                cells.append(Cell(next_symbol, nx, ny, 0, True, next_direction))
-                prev_symbol_index = -1
-            
-            continue
+            next_connectors = [next_symbol]
+            is_in_board = True
+        else:
+            next_connectors = connectors[cell.direction]
+            is_in_board = False
 
-        cell_pushed = False
         next_index = prev_symbol_index + 1
-        next_connectors = connectors[cell.direction]
-        for next_symbol in next_connectors[next_index:]:
+        if next_index < len(next_connectors):
+            next_symbol = next_connectors[next_index]
             next_direction = NEXT_DIRECTION[next_symbol][cell.direction]
-            # next spot isn't a wall or a blocker
-            if not _is_valid_connector(ny, nx, next_direction):
-                next_index += 1
-                continue
-
             board[ny][nx] = next_symbol
-            cells.append(Cell(next_symbol, nx, ny, next_index, False, next_direction))
+            cells.append(Cell(next_symbol, nx, ny, next_index, is_in_board, next_direction))
             prev_symbol_index = -1
-            cell_pushed = True
-            break
-
-        if cell_pushed:
-            continue
-
-        # we ran out of options
-        # pop until we hit the previous space that was empty
-        cell = cells.pop()  # current cell is invalid
-        if not cell.is_in_board:
-            board[cell.y][cell.x] = EMPTY_SYMBOL
-        while cells[-1].is_in_board:
-            cell = cells.pop()  # cell is in the board
-        cell = cells.pop()
-        board[cell.y][cell.x] = EMPTY_SYMBOL
-        prev_symbol_index = cell.symbol_index
+        else:
+            cell = cells.pop()
+            if not cell.is_in_board:
+                board[cell.y][cell.x] = EMPTY_SYMBOL
+            prev_symbol_index = cell.symbol_index
 
     return [[REV_SYMBOLS[x] for x in row] for row in board]
 
@@ -405,6 +365,30 @@ def test_solve_and_calc_part_1():
     assert calc_print_time(solved_board) == 1853455
 
 
+def test_solve_and_calc_part_2():
+    solved_board = [
+        ["F", "-", "7", "#", "F", "7"],
+        ["L", ".", ".", ".", ".", "."],
+        ["F", ".", ".", "J", "F", "."],
+        ["L", ".", ".", "7", ".", "."],
+        ["F", ".", ".", ".", ".", "."],
+        ["L", "-", "J", "#", "L", "J"],
+    ]
+
+    expected_board = [
+        ['F', '-', '7', '#', 'F', '7'],
+        ['L', '7', '|', 'F', 'J', '|'],
+        ['F', 'J', 'L', 'J', 'F', 'J'],
+        ['L', '7', 'F', '7', 'L', '7'],
+        ['F', 'J', '|', 'L', '7', '|'],
+        ['L', '-', 'J', '#', 'L', 'J']
+    ]
+
+    solved_board = solve_board_2(solved_board)
+    assert solved_board == expected_board
+    assert calc_print_time(solved_board) == 662985
+
+
 if __name__ == "__main__":
     with open(get_input_file(__file__)) as f:
         board = [list(l) for l in f.read().splitlines()]
@@ -421,14 +405,14 @@ if __name__ == "__main__":
         #     ["|", "L", "7"],
         #     ["L", "-", "J"],
         # ]
-        solved_board = [
-            ["F", "-", "7", "#", "F", "7"],
-            ["L", ".", ".", ".", ".", "."],
-            ["F", ".", ".", "J", "F", "."],
-            ["L", ".", ".", "7", ".", "."],
-            ["F", ".", ".", ".", ".", "."],
-            ["L", "-", "J", "#", "L", "J"],
-        ]
+        # solved_board = [
+        #     ["F", "-", "7", "#", "F", "7"],
+        #     ["L", ".", ".", ".", ".", "."],
+        #     ["F", ".", ".", "J", "F", "."],
+        #     ["L", ".", ".", "7", ".", "."],
+        #     ["F", ".", ".", ".", ".", "."],
+        #     ["L", "-", "J", "#", "L", "J"],
+        # ]
         solved_board = solve_board_2(solved_board)
         print(f"Part 1: {calc_print_time(solved_board)}")
 
